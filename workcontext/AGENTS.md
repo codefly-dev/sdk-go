@@ -8,7 +8,7 @@ verifier itself is NOT re-exported (see "Core's verifier is NOT re-exported"
 below). Adding a dependency here is a design change — see
 `.claude/skills/dual-module-change`.
 
-Both modules pin the Core feature candidate `18555ee1` for its v1 protobuf
+Both modules pin the released Core `v0.19.39` for its v1 protobuf
 packages. Core owns the
 endpoint vocabulary: visibility is `private`/`internal`/`public`, and
 `location: external` describes an endpoint outside the system. The root SDK
