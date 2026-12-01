@@ -12,17 +12,27 @@ services that import it. The one thing it exists to guarantee is that **product
 code never spells a Codefly carrier**. Every `os.Getenv("CODEFLY__…")` in this
 repo is deliberate and encapsulated; a new one anywhere else is the bug.
 
+## How you build here
+
+Governed by the handbook's [development contract](https://github.com/obin-ai/handbook/blob/main/getting-started/development.md);
+read it before the first change. In short:
+
+1. What a person exercises is a composed service started by `codefly run
+   service`, never a hand-written server or a launcher.
+2. Code generated from a contract comes from `codefly generate`.
+3. Never hardcode an address, port, DSN, credential or host name; the SDK and
+   the CLI resolve each one.
+4. Local first, from the lowest level, and no pull request until the change is
+   validated on an environment.
+5. No test starts a Kubernetes cluster.
+
 ## How to behave
 
 Fleet standard — [handbook#68](https://github.com/obin-ai/handbook/issues/68).
-They land hard here: this is a *library*, so its defects are observed in someone
-else's service, where hand-assembling the value the SDK failed to resolve always
-looks like the faster path.
+This is a *library*: its defects show up in someone else's service.
 
-- **Prove reuse before you build**, and **build the simplest thing that works;
-  size is the signal**: fill a gap on what the platform has, keep a coding task
-  to about **500 hand-written lines**, and past **2,000** **stop and ask the
-  user**. Both in full in [the handbook](https://github.com/obin-ai/handbook/blob/main/AGENTS.md).
+- **Prove reuse before you build**, and **build the simplest thing that works**;
+  in full in [the handbook](https://github.com/obin-ai/handbook/blob/main/AGENTS.md).
 - **A gap in the tooling is a bug in the tooling — never a reason to reach
   around it.** When a service cannot get a value out of the SDK, the answer is an
   accessor added here, or a capability fixed in whichever tool owns it, named in
@@ -35,26 +45,17 @@ looks like the faster path.
 - **Classify every change that makes something work**, in the PR body: a *fix*
   at the place that owns the behaviour, or a *hack* — which does not become a fix
   by working, by being small, by being local, or by the fix belonging elsewhere.
-- **Never hardcode what the system resolves** — injected environment, derived
-  ports, service addresses, credentials copied out of another component. This
-  module is the resolution: addresses come from
-  `codefly.For(ctx)…ResolveNetworkInstance()`, configuration and secrets from
-  the `For` accessors, direct runtime values from `codefly.RuntimeValue`. Typing
-  one encodes something true only on one machine for ten minutes, and it fails
-  *quietly* — a runtime missing a credential can skip registration silently, so
-  the service boots, serves, and is simply absent.
+- **Never hardcode what the system resolves.** This module is the resolution:
+  addresses from `codefly.For(ctx)…ResolveNetworkInstance()`, configuration and
+  secrets from the `For` accessors, runtime values from `codefly.RuntimeValue`.
 - **Diagnose, do not pattern-match.** "It started working when I set X" is not a
-  diagnosis — set X back and confirm it breaks. Do not trust an error message
-  before checking its claim: an unknown-fixture error here has meant a *pinned*
-  module the SDK never read, not a wrong name, which is why `Principal` says so
-  explicitly.
-- **Say what you did not verify.** Unverified is not the same as working. A unit
-  run is not a service booting against a real runtime; if you could not exercise
-  something, the PR says so.
+  diagnosis — set X back and confirm it breaks, and check an error's claim.
+- **Say what you did not verify.** A unit run is not a service booting against a
+  real runtime; if you could not exercise something, the PR says so.
 
 ## Build and test
 
-Two modules, both Go 1.27.0. Derived from `.github/workflows/go.yml`, which runs
+Two modules, both Go 1.27.4. Derived from `.github/workflows/go.yml`, which runs
 every job against the matrix `[".", "workcontext"]` except coverage.
 
 ```bash
@@ -62,7 +63,8 @@ go test ./...                                             # the suite
 CODEFLY_TEST_POSTGRES_DSN=postgres://… go test ./receipts/...  # the receipts store
 go test -race ./...                                       # CI runs this separately
 go mod tidy && git diff --exit-code -- go.mod go.sum      # module consistency
-golangci-lint run                                         # v2.13.2, config .golangci.yaml
+golangci-lint run                                         # v2.14.0, config .golangci.yaml
+go run ./cmd/netguard                                     # no hardcoded address; exceptions in scripts/networking.allow
 go test ./... -coverprofile=cover.out -covermode=atomic -coverpkg=./...
 ```
 
@@ -112,8 +114,7 @@ implementation of the capability, reached through typed access; a new dependency
   (`ErrEndpointCarrierAbsent`) or a malformed value: the composition judged
   eligibility at render and the mesh enforces it. With a workspace, selection
   comes first in every environment. No flag decides the path; the workspace's
-  presence does. Native fallback requires a workspace and a `local` or unset
-  environment. A workspace that is not this process's composition counts as none
+  presence does. Native fallback requires a workspace, a `local` or unset environment and no injected naming scope (there, an endpoint the run did not deliver is refused: a `kind: external` dependency). A workspace that is not this process's composition counts as none
   (`internal/enclosing`, #66): with `CODEFLY__WORKSPACE` injected only that name
   counts, and another is never even loaded; it must also carry the queried
   module. With nothing injected, the workspace found is used as found. A
@@ -196,5 +197,4 @@ Loaded on demand rather than carried here — `.claude/skills/`:
   including inert methods or fields. Legacy means delete, not deprecate.
 - Keep this file under ~150 lines (hard cap 200). Push depth into a nested
   `AGENTS.md` beside what it describes, or into `.claude/skills/`.
-- `CLAUDE.md` points here — one canonical source, and the PR that changes a
-  process updates it.
+- `CLAUDE.md` points here — one canonical source, and the PR that changes a process updates it.

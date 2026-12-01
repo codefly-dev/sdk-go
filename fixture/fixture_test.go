@@ -13,14 +13,14 @@ import (
 )
 
 const devAdminPackage = `kind: module-package
-schema: codefly/module-package/v2
+schema: codefly/module-package/v1
 id: example/starter
 version: 0.1.0
 minimum-codefly-version: ">=0.3.32"
 artifact-roots:
   - services
 contracts:
-  composition: ">=2.0 <3.0"
+  composition: ">=1.0 <2.0"
   fixtures: ">=1.0 <2.0"
 fixtures:
   - name: dev-admin
