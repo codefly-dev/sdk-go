@@ -277,7 +277,7 @@ func reservedHost(host string) bool {
 // could dial: a bare scheme, a reserved host, a sentinel, or port 0.
 func legitimateDSN(literal string) bool {
 	_, rest, _ := strings.Cut(literal, "://")
-	if rest == "" {
+	if rest == "" || rest == "/" {
 		return true
 	}
 	authority := rest

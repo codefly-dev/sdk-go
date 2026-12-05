@@ -67,3 +67,22 @@ vector	workcontext/verifier_test.go	http://10.4.1.9:8080	a bare IP is not an in-
 # beside this value, and hand the receipts tests its DSN. The job has no Codefly
 # runtime to resolve an endpoint from; the credentials are that container's own.
 bind	.github/workflows/go.yml	postgres://codefly:codefly@localhost:5432/receipts?sslmode=disable	the job's own Postgres service container, at the port the job publishes
+
+# The SDK owns these transports and exercises the wire contract itself.
+transport	workcontext/mint.go	net/http.NewRequestWithContext	SDK mint transport builds the authority request
+transport	workcontext/verifier.go	net/http.NewRequestWithContext	SDK verification transport builds the authority key-set request
+transport	workcontext/verifier.go	net/http.Client.Do	SDK verification transport owns the key-set exchange
+transport	workcontext/grpctransport/real_grpc_stream_test.go	google.golang.org/grpc.NewClient	the transport contract opens a real gRPC stream on the fixture
+transport	workcontext/grpctransport/two_service_test.go	google.golang.org/grpc.NewClient	the SDK hop conformance test dials its real fixture servers
+transport	workcontext/mint_test.go	net/http.NewRequest	redirect policy test constructs the request handed to the SDK transport
+
+# These inputs exercise the SDK's transport validation and in-process fixtures.
+vector	workcontext/layer4_reproducers_test.go	https://mint.example.test	SDK transport-isolation fixtures receive this local test input
+vector	workcontext/mint_test.go	https://example.invalid	redirect input used to check the transport refuses the destination
+vector	workcontext/mint_test.go	https://mint.example	SDK mint transport fixture input
+vector	workcontext/round6_reproducers_test.go	https://mint.example	SDK mint client option-isolation fixture input
+vector	workcontext/verifier_test.go	https://authority.example	key-set resolution rejects the missing or malformed transport assertion
+transport	workcontext/mint.go	net/http.Client.Do	SDK transport performs the mint exchange with the transport supplied by its owner
+transport	workcontext/round6_reproducers_test.go	net/http.RoundTripper.RoundTrip	drives the SDK-owned transport in the transport contract test
+vector	workcontext/mint_test.go	http://mint.example	test input for the mint transport admission policy
+vector	workcontext/mint_test.go	http://gateway.platform.svc	test input for the mesh-only mint transport admission policy

@@ -1,4 +1,4 @@
-// Command netguard refuses a hardcoded network address in a repository.
+// Command netguard detects hardcoded addresses and raw service calls in a repository.
 //
 // The rule it holds: every host, port, DSN and URL is resolved through the
 // Codefly SDK. A literal `localhost:8080`, a `postgres://…` connection string,
@@ -33,7 +33,11 @@
 //	doc	docs/**	*	prose
 //	exclude	deployments/**	*	rendered by codefly
 //
-// class is one of vector, protocol, agent, bind, doc, external, exclude. `*` as
+// To permit a transport implementation, use class transport, its exact file,
+// the detected call symbol, and a reason. This permits only that operation.
+// Endpoint literals in that file are still checked. Source and test callers
+// should resolve endpoints with the SDK and call Codefly-generated libraries.
+// class is one of vector, protocol, agent, bind, doc, external, transport, exclude. `*` as
 // the literal is accepted for doc and exclude only. A vector entry covers a
 // finding in a test path and nowhere else. An entry that covers nothing fails
 // the run, so the list shrinks when the code is cleaned. There is no baseline
@@ -41,6 +45,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -48,6 +53,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/codefly-dev/core/code/semantic"
 )
 
 const (
@@ -143,16 +150,31 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		allowRelative = filepath.ToSlash(relative)
 	}
 
+	analyzer := semantic.New()
 	var violations []finding
+	var unread int
 	for _, path := range tracked {
 		if path == allowRelative || builtinExcluded(path) || list.excludes(path) {
 			continue
 		}
 		content, readable := readText(filepath.Join(parsed.dir, filepath.FromSlash(path)))
-		if !readable {
+		if !readable || agentGeneratedGo(path, content) {
 			continue
 		}
-		for _, found := range scan(path, content) {
+		foundLiterals := scan(path, content)
+		calls, _, err := analyzer.Networking(context.Background(), path, []byte(content))
+		if err != nil {
+			writef(stderr, "%s%s: could not inspect networking; check source syntax with the language parser\n", path, safePosition(err))
+			unread++
+		}
+		for _, call := range calls {
+			literal := call.Symbol
+			if literal == "" {
+				literal = call.Rule
+			}
+			foundLiterals = append(foundLiterals, finding{path: path, line: int(call.Line), class: call.Rule, literal: literal, kind: kindOf(path)})
+		}
+		for _, found := range foundLiterals {
 			if !list.covers(found) {
 				violations = append(violations, found)
 			}
@@ -161,6 +183,10 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 	unused := list.unused()
 
 	report(stdout, parsed, violations, unused)
+	if unread > 0 {
+		writef(stderr, "netguard: %d source files could not be inspected\n", unread)
+		return exitUnusable
+	}
 	if len(violations) > 0 || len(unused) > 0 {
 		return exitViolation
 	}
@@ -196,12 +222,12 @@ func report(stdout io.Writer, parsed options, violations []finding, unused []all
 		counts[violation.kind]++
 		classes[violation.class] = true
 		if !parsed.summary {
-			writef(stdout, "%s:%d: %s\t[%s, %s]\n", violation.path, violation.line, violation.literal, violation.class, violation.kind)
+			writef(stdout, "%s:%d: %s\t[%s, %s]\n", violation.path, violation.line, safeLiteral(violation.literal), violation.class, violation.kind)
 		}
 	}
 	if !parsed.summary {
 		for _, entry := range unused {
-			writef(stdout, "%s:%d: allow-list entry covers nothing: %s %s %s\n", parsed.allow, entry.line, entry.class, entry.glob, entry.literal)
+			writef(stdout, "%s:%d: allow-list entry covers nothing: %s %s %s\n", parsed.allow, entry.line, entry.class, entry.glob, safeLiteral(entry.literal))
 		}
 		names := make([]string, 0, len(classes))
 		for class := range classes {
@@ -218,10 +244,12 @@ func report(stdout io.Writer, parsed options, violations []finding, unused []all
 
 // cookbook is the replacement for each class of literal.
 var cookbook = map[string]string{
-	classHostPort: "resolve the address through the SDK (Go: codefly.For(ctx).Service(s).API(api).ResolveNetworkInstance(); TypeScript: networkInstance({service, api, protocol}); shell: codefly endpoint <module>/<service> --type <api>). A test listener binds 127.0.0.1:0 and reads the port back; a value that must not connect is 127.0.0.1:1 or a .invalid name.",
-	classDSN:      "read the connection from the SDK (Go: codefly.For(ctx).Service(s).Secret(\"postgres\", \"read-write-connection\"); Python: codefly.secret(name=..., key=..., service=...)); a test gets it from sdk.WithDependencies, never by splicing a host and port into a DSN.",
-	classURL:      "resolve the URL through the SDK (Go: ResolveNetworkInstance(); TypeScript: networkInstance(...); an external base URL: WorkspaceConfiguration(name, key)). A URL that must not connect uses a .invalid, .test or .example host.",
-	classPort:     "take the port from the service's own endpoint (the injected PORT, ResolveNetworkInstance().Port) or, in an agent, from the one port source (standards.Port(api)); a template renders it from a variable.",
+	"raw-network-call":   "use the generated client and the Codefly SDK transport; record the exact transport implementation in scripts/networking.allow.",
+	"hardcoded-endpoint": "resolve service endpoints through the Codefly SDK or a declared workspace configuration.",
+	classHostPort:        "resolve the address through the SDK (Go: codefly.For(ctx).Service(s).API(api).ResolveNetworkInstance(); TypeScript: networkInstance({service, api, protocol}); shell: codefly endpoint <module>/<service> --type <api>). A test listener binds 127.0.0.1:0 and reads the port back; a value that must not connect is 127.0.0.1:1 or a .invalid name.",
+	classDSN:             "read the connection from the SDK (Go: codefly.For(ctx).Service(s).Secret(\"postgres\", \"read-write-connection\"); Python: codefly.secret(name=..., key=..., service=...)); a test gets it from sdk.WithDependencies, never by splicing a host and port into a DSN.",
+	classURL:             "resolve the URL through the SDK (Go: ResolveNetworkInstance(); TypeScript: networkInstance(...); an external base URL: WorkspaceConfiguration(name, key)). A URL that must not connect uses a .invalid, .test or .example host.",
+	classPort:            "take the port from the service's own endpoint (the injected PORT, ResolveNetworkInstance().Port) or, in an agent, from the one port source (standards.Port(api)); a template renders it from a variable.",
 }
 
 func writef(to io.Writer, format string, arguments ...any) {
