@@ -43,8 +43,8 @@ github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJ
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
 github.com/cloudflare/circl v1.6.3 h1:9GPOhQGF9MCYUeXyMYlqTR6a5gTrgR/fBLXvUgtVcg8=
 github.com/cloudflare/circl v1.6.3/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJRn81BiS4=
-github.com/codefly-dev/core v0.20.4-0.20261205192139-75598dc46b16 h1:K7q4IyvIdmIaacSHBb+bdc+UELz7IBzbpinxsTyd0EU=
-github.com/codefly-dev/core v0.20.4-0.20261205192139-75598dc46b16/go.mod h1:rQBJ+2j68EjsLzcAafaDoX9NkaQlCI71pDQ6oV6wrZQ=
+github.com/codefly-dev/core v0.20.4-0.20261205192809-16563af07b12 h1:pGi5gPBn56w2FU1jh+k9LjsXNS4mP/lh/jDTsqy2Xkg=
+github.com/codefly-dev/core v0.20.4-0.20261205192809-16563af07b12/go.mod h1:rQBJ+2j68EjsLzcAafaDoX9NkaQlCI71pDQ6oV6wrZQ=
 github.com/codefly-dev/gortk v0.2.0 h1:7bOlS5valYz2zil+fZctQNcPCYBcPj86abcw9N8h1hQ=
 github.com/codefly-dev/gortk v0.2.0/go.mod h1:dDWUMFgAP063OCGhTEpV7FFUj9+zTcxxO/nV80VKEwg=
 github.com/containerd/errdefs v1.0.0 h1:tg5yIfIlQIrxYtu9ajqY42W3lpS19XqdxRQeEwYG8PI=

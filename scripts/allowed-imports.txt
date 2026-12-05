@@ -93,7 +93,7 @@ root os/exec cmd/netguard/files.go
 root path/filepath
 # cmd/netguard's literal patterns (host:port, DSN, URL with a port, port
 # constant). Held to the one file that declares them.
-root regexp cmd/netguard/scan.go
+root regexp cmd/netguard/scan.go cmd/netguard/report.go
 root runtime/debug
 root sort
 root strconv

@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	connectrpc.com/connect v1.21.1
-	github.com/codefly-dev/core v0.20.4-0.20261205192139-75598dc46b16
+	github.com/codefly-dev/core v0.20.4-0.20261205192809-16563af07b12
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/mod v0.43.0
