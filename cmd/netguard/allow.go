@@ -83,7 +83,7 @@ func parseAllowList(content string) (*allowList, error) {
 		case entry.class == "transport" && strings.ContainsAny(entry.glob, "*?[]"):
 			return nil, fmt.Errorf("line %d: a transport exception must name the exact implementing file", number)
 		case entry.class == classExclude && entry.literal != anyLiteral:
-			return nil, fmt.Errorf("line %d: an exclude entry removes whole paths, so its literal is *, not %q", number, entry.literal)
+			return nil, fmt.Errorf("line %d: an exclude entry removes whole paths, so its literal is *, not %q", number, safeLiteral(entry.literal))
 		case entry.literal == anyLiteral && entry.class != classExclude && entry.class != classDoc:
 			return nil, fmt.Errorf("line %d: * as the literal is accepted for doc and exclude only, not for %s", number, entry.class)
 		}

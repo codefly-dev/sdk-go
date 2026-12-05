@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 )
 
@@ -15,4 +16,15 @@ func safeLiteral(literal string) string {
 		return scheme + "://[redacted]"
 	}
 	return literal
+}
+
+// Parser messages may quote offending tokens. Only their line and column are
+// needed for a diagnostic in a CI log.
+var sourceCoordinate = regexp.MustCompile(`\b[0-9]+:[0-9]+\b`)
+
+func safePosition(err error) string {
+	if loc := sourceCoordinate.FindString(err.Error()); loc != "" {
+		return ":" + loc
+	}
+	return ""
 }

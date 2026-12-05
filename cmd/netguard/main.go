@@ -164,7 +164,7 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		foundLiterals := scan(path, content)
 		calls, _, err := analyzer.Networking(context.Background(), path, []byte(content))
 		if err != nil {
-			writef(stderr, "%s: could not inspect networking: %v\n", path, err)
+			writef(stderr, "%s%s: could not inspect networking; check source syntax with the language parser\n", path, safePosition(err))
 			unread++
 		}
 		for _, call := range calls {

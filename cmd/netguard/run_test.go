@@ -305,3 +305,11 @@ func TestWorkflow(t *testing.T) {
 	status, out, problems := guard(dir)
 	require.Equal(t, exitClean, status, out+problems)
 }
+
+func TestCredentialsAreNeverEchoedByAnInvalidAllowList(t *testing.T) {
+	dir := repository(t, map[string]string{"scripts/networking.allow": "exclude\tfiles/**\tpostgres://user:private@service/db\tmalformed rule\n"})
+	status, _, diagnostic := guard(dir)
+	require.Equal(t, exitUnusable, status)
+	require.NotContains(t, diagnostic, "user:private")
+	require.Contains(t, diagnostic, "postgres://[redacted]")
+}
