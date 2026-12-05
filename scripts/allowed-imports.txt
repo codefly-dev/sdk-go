@@ -57,6 +57,7 @@ root encoding/binary
 root encoding/json configuration_document.go receipts/digest.go
 root errors
 root fmt
+root github.com/codefly-dev/core/code/semantic cmd/netguard/main.go
 root github.com/codefly-dev/core/composition
 root github.com/codefly-dev/core/configurations
 root github.com/codefly-dev/core/generated/go/codefly/base/v1

@@ -10,7 +10,7 @@ import (
 // The classes an allow-list entry may carry. `exclude` removes whole paths
 // from the scan; the others say why a literal is allowed to stay.
 var allowClasses = map[string]bool{
-	"vector": true, "protocol": true, "agent": true, "bind": true, "doc": true, "external": true, "exclude": true,
+	"transport": true, "vector": true, "protocol": true, "agent": true, "bind": true, "doc": true, "external": true, "exclude": true,
 }
 
 const (
@@ -74,12 +74,14 @@ func parseAllowList(content string) (*allowList, error) {
 		}
 		entry := &allowEntry{line: number, class: fields[0], glob: fields[1], literal: fields[2], reason: fields[3]}
 		if !allowClasses[entry.class] {
-			return nil, fmt.Errorf("line %d: unknown class %q (vector, protocol, agent, bind, doc, external or exclude)", number, entry.class)
+			return nil, fmt.Errorf("line %d: unknown class %q (transport, vector, protocol, agent, bind, doc, external or exclude)", number, entry.class)
 		}
 		if !validGlob(entry.glob) {
 			return nil, fmt.Errorf("line %d: malformed path glob %q", number, entry.glob)
 		}
 		switch {
+		case entry.class == "transport" && strings.ContainsAny(entry.glob, "*?[]"):
+			return nil, fmt.Errorf("line %d: a transport exception must name the exact implementing file", number)
 		case entry.class == classExclude && entry.literal != anyLiteral:
 			return nil, fmt.Errorf("line %d: an exclude entry removes whole paths, so its literal is *, not %q", number, entry.literal)
 		case entry.literal == anyLiteral && entry.class != classExclude && entry.class != classDoc:
@@ -110,7 +112,7 @@ func (l *allowList) excludes(path string) bool {
 func (l *allowList) covers(found finding) bool {
 	covered := false
 	for _, entry := range l.entries {
-		if entry.class == classExclude {
+		if entry.class == classExclude || (found.class == "raw-network-call") != (entry.class == "transport") {
 			continue
 		}
 		// A vector is a value under test, so it exists in a test and nowhere

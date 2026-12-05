@@ -64,7 +64,7 @@ CODEFLY_TEST_POSTGRES_DSN=postgres://… go test ./receipts/...  # the receipts 
 go test -race ./...                                       # CI runs this separately
 go mod tidy && git diff --exit-code -- go.mod go.sum      # module consistency
 golangci-lint run                                         # v2.14.0, config .golangci.yaml
-go run ./cmd/netguard                                     # no hardcoded address; exceptions in scripts/networking.allow
+go run ./cmd/netguard                                     # generated service clients and SDK networking in source and tests; reviewed exceptions in scripts/networking.allow
 go test ./... -coverprofile=cover.out -covermode=atomic -coverpkg=./...
 ```
 
