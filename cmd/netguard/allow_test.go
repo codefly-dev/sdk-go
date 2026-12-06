@@ -106,3 +106,13 @@ func TestLoadAllowListMissingFile(t *testing.T) {
 	require.ErrorContains(t, err, bad)
 	require.ErrorContains(t, err, "line 1")
 }
+
+func TestTransportMatchesLiteralRouteDirectories(t *testing.T) {
+	const route = "app/[id]/[...path]/route.ts"
+	list, err := parseAllowList("transport\t" + route + "\tfetch\tForward the resolved request.\n")
+	require.NoError(t, err)
+	call := finding{path: route, class: "raw-network-call", literal: "fetch"}
+	require.True(t, list.covers(call))
+	call.path = "app/i/p/route.ts"
+	require.False(t, list.covers(call))
+}
