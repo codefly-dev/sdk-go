@@ -76,11 +76,11 @@ func parseAllowList(content string) (*allowList, error) {
 		if !allowClasses[entry.class] {
 			return nil, fmt.Errorf("line %d: unknown class %q (transport, vector, protocol, agent, bind, doc, external or exclude)", number, entry.class)
 		}
-		if !validGlob(entry.glob) {
+		if entry.class != "transport" && !validGlob(entry.glob) {
 			return nil, fmt.Errorf("line %d: malformed path glob %q", number, entry.glob)
 		}
 		switch {
-		case entry.class == "transport" && strings.ContainsAny(entry.glob, "*?[]"):
+		case entry.class == "transport" && strings.ContainsAny(entry.glob, "*?"):
 			return nil, fmt.Errorf("line %d: a transport exception must name the exact implementing file", number)
 		case entry.class == classExclude && entry.literal != anyLiteral:
 			return nil, fmt.Errorf("line %d: an exclude entry removes whole paths, so its literal is *, not %q", number, safeLiteral(entry.literal))
@@ -123,9 +123,15 @@ func (l *allowList) covers(found finding) bool {
 		if entry.literal != anyLiteral && entry.literal != found.literal {
 			continue
 		}
-		if globMatch(entry.glob, found.path) {
-			entry.used, covered = true, true
+		if entry.class == "transport" {
+			// Route frameworks use literal bracketed directory names.
+			if entry.glob != found.path {
+				continue
+			}
+		} else if !globMatch(entry.glob, found.path) {
+			continue
 		}
+		entry.used, covered = true, true
 	}
 	return covered
 }
