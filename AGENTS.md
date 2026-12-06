@@ -68,8 +68,6 @@ go run ./cmd/netguard                                     # generated service cl
 go test ./... -coverprofile=cover.out -covermode=atomic -coverpkg=./...
 ```
 
-In `scripts/networking.allow`, the path of a `transport` entry matches one file exactly. Brackets in route directories such as `[id]` are literal. Other entry classes accept path globs.
-
 The receipts store's tests **skip** without `CODEFLY_TEST_POSTGRES_DSN`, and a
 skipped test is green. CI's `coverage` and `race` jobs run a Postgres service
 and set it; a local run that does not is not the gate.
